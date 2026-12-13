@@ -2,6 +2,8 @@
 package com.apiwatch.controller;
 
 import com.apiwatch.dto.RegisterRequest;
+import com.apiwatch.dto.LoginRequest;
+import com.apiwatch.dto.LoginResponse;
 import com.apiwatch.entity.User;
 import com.apiwatch.service.AuthService;
 
@@ -31,5 +33,15 @@ public class AuthController {
                 .status(HttpStatus.CREATED)
                 .body("User registered successfully. User ID: " + user.getId());
     }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> loginUser(
+            @Valid @RequestBody LoginRequest request) {
+
+        LoginResponse response = authService.loginUser(request);
+
+        return ResponseEntity.ok(response);
+    }
 }
+
 

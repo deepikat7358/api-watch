@@ -2,9 +2,12 @@
 package com.apiwatch.service;
 
 import com.apiwatch.dto.RegisterRequest;
+import com.apiwatch.dto.LoginRequest;
+import com.apiwatch.dto.LoginResponse;
 import com.apiwatch.entity.User;
 import com.apiwatch.repository.UserRepository;
 import com.apiwatch.exception.EmailAlreadyExistsException;
+import com.apiwatch.exception.InvalidCredentialsException;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -43,5 +46,34 @@ public class AuthService {
 
         return userRepository.save(user);
     }
+
+    public LoginResponse loginUser(LoginRequest request) {
+
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() ->
+                        new InvalidCredentialsException(
+                                "Invalid email or password"));
+
+        boolean passwordMatches = passwordEncoder.matches(
+                request.getPassword(),
+                user.getPasswordHash()
+        );
+
+        if (!passwordMatches) {
+            throw new InvalidCredentialsException(
+                    "Invalid email or password");
+        }
+
+        return new LoginResponse(
+                user.getId(),
+                user.getName(),
+                user.getEmail(),
+                user.getRole(),
+                "Login successful"
+        );
+    }
 }
+
+
+
 
