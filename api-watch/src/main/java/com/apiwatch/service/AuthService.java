@@ -8,6 +8,7 @@ import com.apiwatch.entity.User;
 import com.apiwatch.repository.UserRepository;
 import com.apiwatch.exception.EmailAlreadyExistsException;
 import com.apiwatch.exception.InvalidCredentialsException;
+import com.apiwatch.security.JwtService;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -17,11 +18,14 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public AuthService(UserRepository userRepository,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     public boolean isEmailAlreadyRegistered(String email) {
@@ -64,15 +68,20 @@ public class AuthService {
                     "Invalid email or password");
         }
 
+        // Generate JWT token after successful login
+        String token = jwtService.generateToken(user);
+
         return new LoginResponse(
                 user.getId(),
                 user.getName(),
                 user.getEmail(),
                 user.getRole(),
-                "Login successful"
+                "Login successful",
+                token
         );
     }
 }
+
 
 
 
