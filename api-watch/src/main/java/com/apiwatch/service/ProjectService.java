@@ -1,3 +1,4 @@
+
 package com.apiwatch.service;
 
 import com.apiwatch.dto.ProjectRequest;
@@ -79,6 +80,48 @@ public class ProjectService {
                         HttpStatus.NOT_FOUND, "Project not found"));
 
         return convertToResponse(project);
+    }
+
+    // Update a project with ownership check
+    @Transactional
+    public ProjectResponse updateProject(
+            Long projectId,
+            ProjectRequest request,
+            String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
+
+        Project project = projectRepository
+                .findByIdAndUserId(projectId, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Project not found"));
+
+        project.setName(request.getName());
+        project.setDescription(request.getDescription());
+
+        Project updatedProject = projectRepository.save(project);
+
+        return convertToResponse(updatedProject);
+    }
+
+    // Delete a project with ownership check
+    @Transactional
+    public void deleteProject(
+            Long projectId,
+            String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
+
+        Project project = projectRepository
+                .findByIdAndUserId(projectId, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Project not found"));
+
+        projectRepository.delete(project);
     }
 
     // Convert Entity to DTO

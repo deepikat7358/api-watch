@@ -1,5 +1,4 @@
 
-
 package com.apiwatch.controller;
 
 import com.apiwatch.dto.ProjectRequest;
@@ -68,4 +67,35 @@ public class ProjectController {
 
         return ResponseEntity.ok(response);
     }
+
+    // Update an existing project
+    @PutMapping("/{id}")
+    public ResponseEntity<ProjectResponse> updateProject(
+            @PathVariable Long id,
+            @Valid @RequestBody ProjectRequest request,
+            Authentication authentication) {
+
+        ProjectResponse response = projectService.updateProject(
+                id,
+                request,
+                authentication.getName()
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    // Delete an existing project
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteProject(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        projectService.deleteProject(
+                id,
+                authentication.getName()
+        );
+
+        return ResponseEntity.noContent().build();
+    }
 }
+
