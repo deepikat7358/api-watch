@@ -3,6 +3,8 @@ package com.apiwatch.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "users")
@@ -26,6 +28,10 @@ public class User {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    // One User can have multiple Projects
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+    private List<Project> projects = new ArrayList<>();
 
     public User() {
     }
@@ -78,5 +84,14 @@ public class User {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+
+    public List<Project> getProjects() {
+        return projects;
+    }
+
+    public void setProjects(List<Project> projects) {
+        this.projects = projects;
+    }
 }
+
 
