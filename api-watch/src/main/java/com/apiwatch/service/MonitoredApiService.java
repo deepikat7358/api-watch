@@ -1,6 +1,7 @@
 
 
 
+
 package com.apiwatch.service;
 
 import com.apiwatch.dto.MonitoredApiRequest;
@@ -11,6 +12,7 @@ import com.apiwatch.entity.User;
 import com.apiwatch.repository.MonitoredApiRepository;
 import com.apiwatch.repository.ProjectRepository;
 import com.apiwatch.repository.UserRepository;
+import com.apiwatch.security.ApiUrlValidator;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,15 +27,18 @@ public class MonitoredApiService {
     private final MonitoredApiRepository monitoredApiRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final ApiUrlValidator apiUrlValidator;
 
     public MonitoredApiService(
             MonitoredApiRepository monitoredApiRepository,
             ProjectRepository projectRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            ApiUrlValidator apiUrlValidator) {
 
         this.monitoredApiRepository = monitoredApiRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
+        this.apiUrlValidator = apiUrlValidator;
     }
 
     // Add a monitored API to a project
@@ -42,6 +47,8 @@ public class MonitoredApiService {
             Long projectId,
             MonitoredApiRequest request,
             String email) {
+
+        apiUrlValidator.validate(request.getUrl());
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -104,6 +111,8 @@ public class MonitoredApiService {
             Long apiId,
             MonitoredApiRequest request,
             String email) {
+
+        apiUrlValidator.validate(request.getUrl());
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(
