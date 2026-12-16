@@ -1,8 +1,12 @@
 
+
+
+
 package com.apiwatch.controller;
 
 import com.apiwatch.dto.MonitoredApiRequest;
 import com.apiwatch.dto.MonitoredApiResponse;
+import com.apiwatch.dto.MonitoredApiActiveRequest;
 import com.apiwatch.entity.MonitoredApi;
 import com.apiwatch.service.MonitoredApiService;
 
@@ -75,5 +79,50 @@ public class MonitoredApiController {
 
         return ResponseEntity.ok(new MonitoredApiResponse(api));
     }
-}
 
+    // Update an existing monitored API
+    @PutMapping("/apis/{apiId}")
+    public ResponseEntity<MonitoredApiResponse> updateMonitoredApi(
+            @PathVariable Long apiId,
+            @Valid @RequestBody MonitoredApiRequest request,
+            Authentication authentication) {
+
+        MonitoredApi api = monitoredApiService.updateMonitoredApi(
+                apiId,
+                request,
+                authentication.getName()
+        );
+
+        return ResponseEntity.ok(new MonitoredApiResponse(api));
+    }
+
+    // Pause or resume a monitored API
+    @PatchMapping("/apis/{apiId}/active")
+    public ResponseEntity<MonitoredApiResponse> updateMonitoredApiActive(
+            @PathVariable Long apiId,
+            @Valid @RequestBody MonitoredApiActiveRequest request,
+            Authentication authentication) {
+
+        MonitoredApi api = monitoredApiService.updateMonitoredApiActive(
+                apiId,
+                request,
+                authentication.getName()
+        );
+
+        return ResponseEntity.ok(new MonitoredApiResponse(api));
+    }
+
+    // Delete a monitored API
+    @DeleteMapping("/apis/{apiId}")
+    public ResponseEntity<Void> deleteMonitoredApi(
+            @PathVariable Long apiId,
+            Authentication authentication) {
+
+        monitoredApiService.deleteMonitoredApi(
+                apiId,
+                authentication.getName()
+        );
+
+        return ResponseEntity.noContent().build();
+    }
+}

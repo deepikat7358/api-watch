@@ -1,7 +1,10 @@
 
+
+
 package com.apiwatch.service;
 
 import com.apiwatch.dto.MonitoredApiRequest;
+import com.apiwatch.dto.MonitoredApiActiveRequest;
 import com.apiwatch.entity.MonitoredApi;
 import com.apiwatch.entity.Project;
 import com.apiwatch.entity.User;
@@ -94,5 +97,67 @@ public class MonitoredApiService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Monitored API not found"));
     }
-}
 
+    // Update an existing monitored API with ownership check
+    @Transactional
+    public MonitoredApi updateMonitoredApi(
+            Long apiId,
+            MonitoredApiRequest request,
+            String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
+
+        MonitoredApi api = monitoredApiRepository
+                .findByIdAndProject_User_Id(apiId, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Monitored API not found"));
+
+        api.setName(request.getName());
+        api.setUrl(request.getUrl());
+        api.setHttpMethod(request.getHttpMethod());
+        api.setIntervalSeconds(request.getIntervalSeconds());
+        api.setTimeoutMs(request.getTimeoutMs());
+        api.setSlowThresholdMs(request.getSlowThresholdMs());
+
+        return monitoredApiRepository.save(api);
+    }
+
+    // Pause or resume a monitored API with ownership check
+    @Transactional
+    public MonitoredApi updateMonitoredApiActive(
+            Long apiId,
+            MonitoredApiActiveRequest request,
+            String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
+
+        MonitoredApi api = monitoredApiRepository
+                .findByIdAndProject_User_Id(apiId, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Monitored API not found"));
+
+        api.setIsActive(request.getIsActive());
+
+        return monitoredApiRepository.save(api);
+    }
+
+    // Delete a monitored API with ownership check
+    @Transactional
+    public void deleteMonitoredApi(Long apiId, String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
+
+        MonitoredApi api = monitoredApiRepository
+                .findByIdAndProject_User_Id(apiId, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Monitored API not found"));
+
+        monitoredApiRepository.delete(api);
+    }
+}
