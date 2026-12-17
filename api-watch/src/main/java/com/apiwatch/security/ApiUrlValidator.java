@@ -1,4 +1,5 @@
 
+
 package com.apiwatch.security;
 
 import java.net.IDN;
@@ -78,6 +79,10 @@ public class ApiUrlValidator {
                 throw badUrl();
             }
 
+            // DNS rebinding risk:
+            // The hostname is resolved and validated here.
+            // However, it could resolve to a different IP when the HTTP
+            // connection is made later. The HTTP probe must address this risk.
             InetAddress[] addresses = InetAddress.getAllByName(host);
 
             if (addresses.length == 0) {

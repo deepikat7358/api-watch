@@ -88,5 +88,47 @@ class ApiUrlValidatorTest {
         assertThrows(ResponseStatusException.class, () ->
                 validator.validate(null));
     }
+
+    @Test
+    void shouldBlockPrivateIpv4Range10() {
+        assertThrows(ResponseStatusException.class, () ->
+                validator.validate("http://10.0.0.1"));
+    }
+
+    @Test
+    void shouldBlockPrivateIpv4Range172() {
+        assertThrows(ResponseStatusException.class, () ->
+                validator.validate("http://172.16.0.1"));
+    }
+
+    @Test
+    void shouldBlockReservedIpv4Address() {
+        assertThrows(ResponseStatusException.class, () ->
+                validator.validate("http://192.0.2.1"));
+    }
+
+    @Test
+    void shouldBlockMulticastIpv4Address() {
+        assertThrows(ResponseStatusException.class, () ->
+                validator.validate("http://224.0.0.1"));
+    }
+
+    @Test
+    void shouldBlockInternalHostname() {
+        assertThrows(ResponseStatusException.class, () ->
+                validator.validate("http://service.internal"));
+    }
+
+    @Test
+    void shouldBlockIpv6DocumentationAddress() {
+        assertThrows(ResponseStatusException.class, () ->
+                validator.validate("http://[2001:db8::1]"));
+    }
+
+    @Test
+    void shouldBlockUrlWithUserInfo() {
+        assertThrows(ResponseStatusException.class, () ->
+                validator.validate("http://user:password@8.8.8.8"));
+    }
 }
 
