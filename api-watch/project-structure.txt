@@ -1,0 +1,153 @@
+Folder PATH listing for volume New Volume
+Volume serial number is 88BE-8A8E
+D:.
+|   .gitattributes
+|   .gitignore
+|   csrf.disable())
+|   HELP.md
+|   mvnw
+|   mvnw.cmd
+|   pom.xml
+|   project-structure.txt
+|   
++---.mvn
+|   \---wrapper
+|           maven-wrapper.properties
+|           
++---src
+|   +---main
+|   |   +---java
+|   |   |   \---com
+|   |   |       \---apiwatch
+|   |   |           |   ApiWatchApplication.java
+|   |   |           |   HealthController.java
+|   |   |           |   
+|   |   |           +---config
+|   |   |           |       SecurityConfig.java
+|   |   |           |       
+|   |   |           +---controller
+|   |   |           |       AuthController.java
+|   |   |           |       UserController.java
+|   |   |           |       
+|   |   |           +---dto
+|   |   |           |       LoginRequest.java
+|   |   |           |       LoginResponse.java
+|   |   |           |       RegisterRequest.java
+|   |   |           |       
+|   |   |           +---entity
+|   |   |           |       User.java
+|   |   |           |       
+|   |   |           +---exception
+|   |   |           |       EmailAlreadyExistsException.java
+|   |   |           |       GlobalExceptionHandler.java
+|   |   |           |       InvalidCredentialsException.java
+|   |   |           |       
+|   |   |           +---filter
+|   |   |           |       JwtAuthenticationFilter.java
+|   |   |           |       
+|   |   |           +---repository
+|   |   |           |       UserRepository.java
+|   |   |           |       
+|   |   |           +---security
+|   |   |           |       JwtService.java
+|   |   |           |       
+|   |   |           \---service
+|   |   |                   AuthService.java
+|   |   |                   
+|   |   \---resources
+|   |       |   application.yml
+|   |       |   
+|   |       +---db
+|   |       |   \---migration
+|   |       |           V1__create_users_table.sql
+|   |       |           
+|   |       +---static
+|   |       \---templates
+|   \---test
+|       \---java
+|           \---com
+|               \---apiwatch
+|                   |   ApiWatchApplicationTests.java
+|                   |   
+|                   \---service
+|                           AuthServiceTest.java
+|                           
+\---target
+    +---classes
+    |   |   application.yml
+    |   |   
+    |   +---com
+    |   |   \---apiwatch
+    |   |       |   ApiWatchApplication.class
+    |   |       |   HealthController.class
+    |   |       |   
+    |   |       +---config
+    |   |       |       SecurityConfig.class
+    |   |       |       
+    |   |       +---controller
+    |   |       |       AuthController.class
+    |   |       |       UserController.class
+    |   |       |       
+    |   |       +---dto
+    |   |       |       LoginRequest.class
+    |   |       |       LoginResponse.class
+    |   |       |       RegisterRequest.class
+    |   |       |       
+    |   |       +---entity
+    |   |       |       User.class
+    |   |       |       
+    |   |       +---exception
+    |   |       |       EmailAlreadyExistsException.class
+    |   |       |       GlobalExceptionHandler.class
+    |   |       |       InvalidCredentialsException.class
+    |   |       |       
+    |   |       +---filter
+    |   |       |       JwtAuthenticationFilter.class
+    |   |       |       
+    |   |       +---repository
+    |   |       |       UserRepository.class
+    |   |       |       
+    |   |       +---security
+    |   |       |       JwtService.class
+    |   |       |       
+    |   |       \---service
+    |   |               AuthService.class
+    |   |               
+    |   \---db
+    |       \---migration
+    |               V1__create_users_table.sql
+    |               
+    +---generated-sources
+    |   \---annotations
+    +---generated-test-sources
+    |   \---test-annotations
+    +---maven-status
+    |   \---maven-compiler-plugin
+    |       +---compile
+    |       |   \---default-compile
+    |       |           createdFiles.lst
+    |       |           dependencies.lst
+    |       |           inputFiles.lst
+    |       |           
+    |       \---testCompile
+    |           \---default-testCompile
+    |                   createdFiles.lst
+    |                   dependencies.lst
+    |                   inputFiles.lst
+    |                   
+    +---surefire-reports
+    |       2026-12-14T12-22-07_311.dumpstream
+    |       2026-12-14T12-41-35_673.dumpstream
+    |       com.apiwatch.ApiWatchApplicationTests.txt
+    |       com.apiwatch.service.AuthServiceTest.txt
+    |       TEST-com.apiwatch.ApiWatchApplicationTests.xml
+    |       TEST-com.apiwatch.service.AuthServiceTest.xml
+    |       
+    \---test-classes
+        \---com
+            \---apiwatch
+                |   ApiWatchApplicationTests.class
+                |   
+                \---service
+                        AuthServiceTest.class
+                        

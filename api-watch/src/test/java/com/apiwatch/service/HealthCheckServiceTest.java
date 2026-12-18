@@ -9,8 +9,6 @@ import com.apiwatch.repository.HealthCheckRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import org.mockito.ArgumentCaptor;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -39,6 +37,7 @@ class HealthCheckServiceTest {
         monitoredApi = new MonitoredApi();
 
         monitoredApi.setSlowThresholdMs(1000);
+        monitoredApi.setIntervalSeconds(60);
     }
 
     @Test
@@ -179,5 +178,44 @@ class HealthCheckServiceTest {
         verify(healthCheckRepository, never())
                 .save(any(HealthCheck.class));
     }
+
+    @Test
+    void shouldUpdateMonitoredApiStatusAndTimestamps() {
+
+        ProbeResult probeResult = new ProbeResult(
+                200,
+                200,
+                500,
+                null,
+                null
+        );
+
+        when(healthCheckRepository.save(any(HealthCheck.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        HealthCheck saved =
+                healthCheckService.saveResult(
+                        monitoredApi,
+                        probeResult
+                );
+
+        assertEquals("UP", monitoredApi.getCurrentStatus());
+
+        assertNotNull(monitoredApi.getLastCheckedAt());
+
+        assertEquals(
+                saved.getCheckedAt(),
+                monitoredApi.getLastCheckedAt()
+        );
+
+        assertEquals(
+                saved.getCheckedAt().plusSeconds(60),
+                monitoredApi.getNextCheckAt()
+        );
+
+        verify(healthCheckRepository, times(1))
+                .save(any(HealthCheck.class));
+    }
 }
+
 

@@ -48,6 +48,8 @@ public class HealthCheckService {
                         monitoredApi.getSlowThresholdMs()
                 );
 
+        LocalDateTime checkedAt = LocalDateTime.now();
+
         HealthCheck healthCheck = new HealthCheck();
 
         healthCheck.setMonitoredApi(monitoredApi);
@@ -64,9 +66,35 @@ public class HealthCheckService {
         healthCheck.setErrorMessage(
                 probeResult.getErrorMessage()
         );
-        healthCheck.setCheckedAt(LocalDateTime.now());
+        healthCheck.setCheckedAt(checkedAt);
 
-        return healthCheckRepository.save(healthCheck);
+        HealthCheck savedHealthCheck =
+                healthCheckRepository.save(healthCheck);
+
+        // Update current API status
+        monitoredApi.setCurrentStatus(status.name());
+
+        // Update last checked time
+        monitoredApi.setLastCheckedAt(checkedAt);
+
+        // Calculate next scheduled check time
+        if (monitoredApi.getIntervalSeconds() == null
+                || monitoredApi.getIntervalSeconds() <= 0) {
+
+            throw new IllegalStateException(
+                    "API monitoring interval must be greater than zero"
+            );
+        }
+
+        LocalDateTime nextCheckAt =
+                checkedAt.plusSeconds(
+                        monitoredApi.getIntervalSeconds().longValue()
+                );
+
+        monitoredApi.setNextCheckAt(nextCheckAt);
+
+        return savedHealthCheck;
     }
 }
+
 
