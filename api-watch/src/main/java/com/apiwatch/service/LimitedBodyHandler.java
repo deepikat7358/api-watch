@@ -1,4 +1,5 @@
 
+
 package com.apiwatch.service;
 
 import java.io.ByteArrayOutputStream;
@@ -86,11 +87,27 @@ public class LimitedBodyHandler
         public void onSubscribe(Flow.Subscription subscription) {
 
             this.subscription = subscription;
+
+            if (responseTooLarge.get()) {
+
+                subscription.cancel();
+
+                bodyFuture.completeExceptionally(
+                        new ResponseTooLargeException()
+                );
+
+                return;
+            }
+
             subscription.request(1);
         }
 
         @Override
         public void onNext(List<ByteBuffer> buffers) {
+
+            if (bodyFuture.isDone()) {
+                return;
+            }
 
             try {
 
@@ -102,11 +119,12 @@ public class LimitedBodyHandler
 
                         responseTooLarge.set(true);
 
+                        subscription.cancel();
+
                         bodyFuture.completeExceptionally(
                                 new ResponseTooLargeException()
                         );
 
-                        subscription.cancel();
                         return;
                     }
 
@@ -114,7 +132,8 @@ public class LimitedBodyHandler
 
                     buffer.get(bytes);
 
-                    outputStream.write(bytes);
+                    // Java 21: avoids checked IOException.
+                    outputStream.writeBytes(bytes);
 
                     totalBytes += remaining;
                 }
@@ -124,6 +143,7 @@ public class LimitedBodyHandler
             } catch (RuntimeException exception) {
 
                 subscription.cancel();
+
                 bodyFuture.completeExceptionally(exception);
             }
         }
@@ -135,7 +155,10 @@ public class LimitedBodyHandler
 
         @Override
         public void onComplete() {
-            bodyFuture.complete(outputStream.toByteArray());
+
+            if (!bodyFuture.isDone()) {
+                bodyFuture.complete(outputStream.toByteArray());
+            }
         }
     }
 
@@ -147,6 +170,3 @@ public class LimitedBodyHandler
         }
     }
 }
-
-
-

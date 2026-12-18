@@ -1,4 +1,6 @@
 
+
+
 package com.apiwatch.service;
 
 import com.apiwatch.dto.ProbeResult;
@@ -203,8 +205,3 @@ public class HttpProbeService {
         );
     }
 }
-
-
-
-
-
