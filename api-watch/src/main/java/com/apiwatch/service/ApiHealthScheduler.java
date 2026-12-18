@@ -1,4 +1,5 @@
 
+
 package com.apiwatch.service;
 
 import com.apiwatch.entity.MonitoredApi;
@@ -19,14 +20,14 @@ public class ApiHealthScheduler {
             LoggerFactory.getLogger(ApiHealthScheduler.class);
 
     private final MonitoredApiRepository monitoredApiRepository;
-    private final ManualProbeService manualProbeService;
+    private final HealthCheckWorker healthCheckWorker;
 
     public ApiHealthScheduler(
             MonitoredApiRepository monitoredApiRepository,
-            ManualProbeService manualProbeService) {
+            HealthCheckWorker healthCheckWorker) {
 
         this.monitoredApiRepository = monitoredApiRepository;
-        this.manualProbeService = manualProbeService;
+        this.healthCheckWorker = healthCheckWorker;
     }
 
     @Scheduled(fixedDelay = 10000)
@@ -42,17 +43,18 @@ public class ApiHealthScheduler {
         for (MonitoredApi api : dueApis) {
 
             try {
+
                 logger.info(
-                        "Starting health check for API ID: {}",
+                        "Submitting API ID {} to health check worker",
                         api.getId()
                 );
 
-                manualProbeService.probeScheduledApi(api.getId());
+                healthCheckWorker.submit(api.getId());
 
             } catch (Exception exception) {
 
                 logger.error(
-                        "Health check failed for API ID: {}",
+                        "Failed to submit health check for API ID: {}",
                         api.getId(),
                         exception
                 );
@@ -60,4 +62,3 @@ public class ApiHealthScheduler {
         }
     }
 }
-

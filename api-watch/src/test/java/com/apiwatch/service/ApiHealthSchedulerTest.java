@@ -24,13 +24,13 @@ class ApiHealthSchedulerTest {
     private MonitoredApiRepository monitoredApiRepository;
 
     @Mock
-    private ManualProbeService manualProbeService;
+    private HealthCheckWorker healthCheckWorker;
 
     @InjectMocks
     private ApiHealthScheduler apiHealthScheduler;
 
     @Test
-    void shouldProbeAllDueApis() {
+    void shouldSubmitAllDueApis() {
 
         MonitoredApi api1 = mock(MonitoredApi.class);
         MonitoredApi api2 = mock(MonitoredApi.class);
@@ -43,23 +43,23 @@ class ApiHealthSchedulerTest {
 
         apiHealthScheduler.checkDueApis();
 
-        verify(manualProbeService).probeScheduledApi(1L);
-        verify(manualProbeService).probeScheduledApi(2L);
+        verify(healthCheckWorker).submit(1L);
+        verify(healthCheckWorker).submit(2L);
     }
 
     @Test
-    void shouldNotProbeWhenNoApisAreDue() {
+    void shouldNotSubmitWhenNoApisAreDue() {
 
         when(monitoredApiRepository.findDueApis(any(LocalDateTime.class)))
                 .thenReturn(List.of());
 
         apiHealthScheduler.checkDueApis();
 
-        verifyNoInteractions(manualProbeService);
+        verifyNoInteractions(healthCheckWorker);
     }
 
     @Test
-    void shouldContinueWhenOneApiProbeFails() {
+    void shouldContinueWhenOneSubmissionFails() {
 
         MonitoredApi api1 = mock(MonitoredApi.class);
         MonitoredApi api2 = mock(MonitoredApi.class);
@@ -70,13 +70,14 @@ class ApiHealthSchedulerTest {
         when(monitoredApiRepository.findDueApis(any(LocalDateTime.class)))
                 .thenReturn(List.of(api1, api2));
 
-        doThrow(new RuntimeException("Connection failed"))
-                .when(manualProbeService)
-                .probeScheduledApi(1L);
+        doThrow(new RuntimeException("Submission failed"))
+                .when(healthCheckWorker)
+                .submit(1L);
 
         apiHealthScheduler.checkDueApis();
 
-        verify(manualProbeService).probeScheduledApi(1L);
-        verify(manualProbeService).probeScheduledApi(2L);
+        verify(healthCheckWorker).submit(1L);
+        verify(healthCheckWorker).submit(2L);
     }
 }
+
