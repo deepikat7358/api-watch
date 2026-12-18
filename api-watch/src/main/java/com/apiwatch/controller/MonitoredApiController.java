@@ -1,14 +1,18 @@
-
-
-
-
 package com.apiwatch.controller;
 
 import com.apiwatch.dto.MonitoredApiRequest;
 import com.apiwatch.dto.MonitoredApiResponse;
 import com.apiwatch.dto.MonitoredApiActiveRequest;
+import com.apiwatch.dto.HealthCheckResponse;
+
 import com.apiwatch.entity.MonitoredApi;
+import com.apiwatch.entity.HealthCheck;
+import com.apiwatch.entity.User;
+
+import com.apiwatch.repository.UserRepository;
+
 import com.apiwatch.service.MonitoredApiService;
+import com.apiwatch.service.ManualProbeService;
 
 import jakarta.validation.Valid;
 
@@ -24,10 +28,17 @@ import java.util.List;
 public class MonitoredApiController {
 
     private final MonitoredApiService monitoredApiService;
+    private final ManualProbeService manualProbeService;
+    private final UserRepository userRepository;
 
     public MonitoredApiController(
-            MonitoredApiService monitoredApiService) {
+            MonitoredApiService monitoredApiService,
+            ManualProbeService manualProbeService,
+            UserRepository userRepository) {
+
         this.monitoredApiService = monitoredApiService;
+        this.manualProbeService = manualProbeService;
+        this.userRepository = userRepository;
     }
 
     // Add a monitored API to a project
@@ -110,6 +121,25 @@ public class MonitoredApiController {
         );
 
         return ResponseEntity.ok(new MonitoredApiResponse(api));
+    }
+
+    // Manually probe an API and save its health check history
+    @PostMapping("/apis/{apiId}/probe")
+    public ResponseEntity<HealthCheckResponse> probeApi(
+            @PathVariable Long apiId,
+            Authentication authentication) {
+
+        User user = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found")
+                );
+
+        HealthCheck healthCheck =
+                manualProbeService.probeApi(apiId, user.getId());
+
+        return ResponseEntity.ok(
+                new HealthCheckResponse(healthCheck)
+        );
     }
 
     // Delete a monitored API
