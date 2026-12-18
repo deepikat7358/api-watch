@@ -1,4 +1,5 @@
 
+
 package com.apiwatch.service;
 
 import com.apiwatch.dto.ProbeResult;
@@ -37,13 +38,43 @@ public class ManualProbeService {
                         )
                 );
 
+        return executeProbe(api);
+    }
+
+    @Transactional
+    public HealthCheck probeScheduledApi(Long apiId) {
+
+        MonitoredApi api = monitoredApiRepository
+                .findById(apiId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Scheduled API not found"
+                        )
+                );
+
+        if (!Boolean.TRUE.equals(api.getIsActive())) {
+            throw new IllegalStateException(
+                    "Cannot check an inactive API"
+            );
+        }
+
+        return executeProbe(api);
+    }
+
+    private HealthCheck executeProbe(MonitoredApi api) {
+
         ProbeResult result;
 
         if ("GET".equalsIgnoreCase(api.getHttpMethod())) {
+
             result = httpProbeService.sendGetRequest(api.getUrl());
+
         } else if ("HEAD".equalsIgnoreCase(api.getHttpMethod())) {
+
             result = httpProbeService.sendHeadRequest(api.getUrl());
+
         } else {
+
             throw new IllegalArgumentException(
                     "Unsupported HTTP method"
             );
@@ -52,4 +83,3 @@ public class ManualProbeService {
         return healthCheckService.saveResult(api, result);
     }
 }
-

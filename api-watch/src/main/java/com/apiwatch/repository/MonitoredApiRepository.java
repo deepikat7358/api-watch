@@ -3,20 +3,26 @@ package com.apiwatch.repository;
 
 import com.apiwatch.entity.MonitoredApi;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-public interface MonitoredApiRepository
-        extends JpaRepository<MonitoredApi, Long> {
+public interface MonitoredApiRepository extends JpaRepository<MonitoredApi, Long> {
 
-    // Get all monitored APIs belonging to a project
     List<MonitoredApi> findByProject_Id(Long projectId);
 
-    // Get an API only if its project belongs to the logged-in user
-    Optional<MonitoredApi> findByIdAndProject_User_Id(
-            Long apiId,
-            Long userId
-    );
+    Optional<MonitoredApi> findByIdAndProject_User_Id(Long apiId, Long userId);
+
+    @Query("""
+            SELECT api FROM MonitoredApi api
+            WHERE api.isActive = true
+            AND (api.nextCheckAt IS NULL OR api.nextCheckAt <= :now)
+            ORDER BY api.nextCheckAt ASC
+            """)
+    List<MonitoredApi> findDueApis(@Param("now") LocalDateTime now);
 }
+
 
