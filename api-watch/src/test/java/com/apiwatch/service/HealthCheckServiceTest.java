@@ -1,10 +1,12 @@
-
 package com.apiwatch.service;
 
 import com.apiwatch.dto.ProbeResult;
 import com.apiwatch.entity.AlertEvent;
 import com.apiwatch.entity.HealthCheck;
 import com.apiwatch.entity.MonitoredApi;
+import com.apiwatch.entity.Project;
+import com.apiwatch.entity.User;
+import com.apiwatch.event.AlertEventPublisher;
 import com.apiwatch.repository.AlertEventRepository;
 import com.apiwatch.repository.HealthCheckRepository;
 
@@ -24,6 +26,8 @@ class HealthCheckServiceTest {
 
     private AlertEventRepository alertEventRepository;
 
+    private AlertEventPublisher alertEventPublisher;
+
     private HealthCheckService healthCheckService;
 
     private MonitoredApi monitoredApi;
@@ -37,19 +41,32 @@ class HealthCheckServiceTest {
         alertEventRepository =
                 mock(AlertEventRepository.class);
 
+        alertEventPublisher =
+                mock(AlertEventPublisher.class);
+
         StatusClassifier statusClassifier =
                 new StatusClassifier();
 
         healthCheckService = new HealthCheckService(
                 healthCheckRepository,
                 alertEventRepository,
-                statusClassifier
+                statusClassifier,
+                alertEventPublisher
         );
 
         monitoredApi = new MonitoredApi();
 
         monitoredApi.setSlowThresholdMs(1000);
         monitoredApi.setIntervalSeconds(60);
+
+        // Configure project and user for email notifications.
+        User user = new User();
+        user.setEmail("test@example.com");
+
+        Project project = new Project();
+        project.setUser(user);
+
+        monitoredApi.setProject(project);
 
         when(healthCheckRepository.save(any(HealthCheck.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -231,6 +248,9 @@ class HealthCheckServiceTest {
                                 && event.getStartedAt() != null
                                 && event.getResolvedAt() == null
                 ));
+
+        verify(alertEventPublisher, times(1))
+                .publish(any());
     }
 
     // DAY 27 TEST 2:
@@ -263,6 +283,9 @@ class HealthCheckServiceTest {
 
         verify(alertEventRepository, times(1))
                 .save(any(AlertEvent.class));
+
+        verify(alertEventPublisher, times(1))
+                .publish(any());
     }
 
     // DAY 27 TEST 3:
@@ -312,6 +335,9 @@ class HealthCheckServiceTest {
                                 && event.getStartedAt() != null
                                 && event.getDowntimeSeconds() != null
                 ));
+
+        verify(alertEventPublisher, times(1))
+                .publish(any());
     }
 
     // DAY 27 TEST 4:
@@ -334,6 +360,9 @@ class HealthCheckServiceTest {
 
         verify(alertEventRepository, never())
                 .save(any(AlertEvent.class));
+
+        verify(alertEventPublisher, never())
+                .publish(any());
     }
 
     // DAY 27 TEST 5:
@@ -363,6 +392,9 @@ class HealthCheckServiceTest {
                 .save(argThat(event ->
                         "DOWN".equals(event.getEventType())
                 ));
+
+        verify(alertEventPublisher, times(1))
+                .publish(any());
     }
 }
 

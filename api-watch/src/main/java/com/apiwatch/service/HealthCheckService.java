@@ -6,8 +6,15 @@ import com.apiwatch.dto.HealthCheckResponse;
 import com.apiwatch.entity.AlertEvent;
 import com.apiwatch.entity.HealthCheck;
 import com.apiwatch.entity.MonitoredApi;
+import com.apiwatch.entity.Project;
+import com.apiwatch.entity.User;
+import com.apiwatch.event.AlertEventCreatedEvent;
+import com.apiwatch.event.AlertEventPublisher;
 import com.apiwatch.repository.AlertEventRepository;
 import com.apiwatch.repository.HealthCheckRepository;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,18 +30,24 @@ import java.util.Optional;
 @Service
 public class HealthCheckService {
 
+    private static final Logger logger =
+            LoggerFactory.getLogger(HealthCheckService.class);
+
     private final HealthCheckRepository healthCheckRepository;
     private final AlertEventRepository alertEventRepository;
     private final StatusClassifier statusClassifier;
+    private final AlertEventPublisher alertEventPublisher;
 
     public HealthCheckService(
             HealthCheckRepository healthCheckRepository,
             AlertEventRepository alertEventRepository,
-            StatusClassifier statusClassifier) {
+            StatusClassifier statusClassifier,
+            AlertEventPublisher alertEventPublisher) {
 
         this.healthCheckRepository = healthCheckRepository;
         this.alertEventRepository = alertEventRepository;
         this.statusClassifier = statusClassifier;
+        this.alertEventPublisher = alertEventPublisher;
     }
 
     @Transactional
@@ -86,7 +99,7 @@ public class HealthCheckService {
         HealthCheck savedHealthCheck =
                 healthCheckRepository.save(healthCheck);
 
-        // Handle DOWN and RECOVERY state transitions.
+        // Handle DOWN and RECOVERY transitions.
         handleAlertTransition(
                 monitoredApi,
                 previousStatus,
@@ -121,7 +134,6 @@ public class HealthCheckService {
             String newStatus,
             LocalDateTime checkedAt) {
 
-        boolean wasAvailable = isAvailable(previousStatus);
         boolean isNowAvailable = isAvailable(newStatus);
 
         // Available or UNKNOWN -> DOWN
@@ -166,7 +178,15 @@ public class HealthCheckService {
         alertEvent.setStartedAt(checkedAt);
         alertEvent.setDeliveryStatus("PENDING");
 
-        alertEventRepository.save(alertEvent);
+        AlertEvent savedAlertEvent =
+                alertEventRepository.save(alertEvent);
+
+        publishAlertEmailEvent(
+                savedAlertEvent,
+                monitoredApi,
+                checkedAt,
+                null
+        );
     }
 
     private void recoverDownEvent(
@@ -205,7 +225,66 @@ public class HealthCheckService {
         recoveryEvent.setDowntimeSeconds(downtimeSeconds);
         recoveryEvent.setDeliveryStatus("PENDING");
 
-        alertEventRepository.save(recoveryEvent);
+        AlertEvent savedRecoveryEvent =
+                alertEventRepository.save(recoveryEvent);
+
+        publishAlertEmailEvent(
+                savedRecoveryEvent,
+                monitoredApi,
+                checkedAt,
+                downtimeSeconds
+        );
+    }
+
+    private void publishAlertEmailEvent(
+            AlertEvent alertEvent,
+            MonitoredApi monitoredApi,
+            LocalDateTime startedAt,
+            Long downtimeSeconds) {
+
+        Project project = monitoredApi.getProject();
+
+        if (project == null) {
+            logger.warn(
+                    "Cannot send alert email. Project not found for API ID {}",
+                    monitoredApi.getId()
+            );
+
+            alertEvent.setDeliveryStatus("FAILED");
+            alertEvent.setLastError("Project not found");
+            alertEventRepository.save(alertEvent);
+            return;
+        }
+
+        User user = project.getUser();
+
+        if (user == null
+                || user.getEmail() == null
+                || user.getEmail().isBlank()) {
+
+            logger.warn(
+                    "Cannot send alert email. User email not found for API ID {}",
+                    monitoredApi.getId()
+            );
+
+            alertEvent.setDeliveryStatus("FAILED");
+            alertEvent.setLastError("Recipient email not found");
+            alertEventRepository.save(alertEvent);
+            return;
+        }
+
+        AlertEventCreatedEvent event =
+                new AlertEventCreatedEvent(
+                        alertEvent.getId(),
+                        user.getEmail(),
+                        monitoredApi.getName(),
+                        monitoredApi.getUrl(),
+                        alertEvent.getEventType(),
+                        startedAt,
+                        downtimeSeconds
+                );
+
+        alertEventPublisher.publish(event);
     }
 
     @Transactional(readOnly = true)
@@ -274,9 +353,3 @@ public class HealthCheckService {
         return (availableChecks * 100.0) / totalChecks;
     }
 }
-
-
-
-
-
-
