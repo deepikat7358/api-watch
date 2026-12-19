@@ -23,6 +23,21 @@ public interface MonitoredApiRepository extends JpaRepository<MonitoredApi, Long
             ORDER BY api.nextCheckAt ASC
             """)
     List<MonitoredApi> findDueApis(@Param("now") LocalDateTime now);
+        @Query("""
+            SELECT COUNT(api) FROM MonitoredApi api
+            WHERE api.project.user.email = :email
+            AND api.currentStatus = :status
+            """)
+    long countByUserEmailAndStatus(
+            @Param("email") String email,
+            @Param("status") String status
+    );
+
+    @Query("""
+            SELECT COUNT(api) FROM MonitoredApi api
+            WHERE api.project.user.email = :email
+            """)
+    long countByUserEmail(@Param("email") String email);
 }
 
 
