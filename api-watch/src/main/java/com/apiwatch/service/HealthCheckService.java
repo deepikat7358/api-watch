@@ -3,8 +3,10 @@ package com.apiwatch.service;
 
 import com.apiwatch.dto.ProbeResult;
 import com.apiwatch.dto.HealthCheckResponse;
+import com.apiwatch.entity.AlertEvent;
 import com.apiwatch.entity.HealthCheck;
 import com.apiwatch.entity.MonitoredApi;
+import com.apiwatch.repository.AlertEventRepository;
 import com.apiwatch.repository.HealthCheckRepository;
 
 import org.springframework.data.domain.Page;
@@ -12,21 +14,26 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class HealthCheckService {
 
     private final HealthCheckRepository healthCheckRepository;
+    private final AlertEventRepository alertEventRepository;
     private final StatusClassifier statusClassifier;
 
     public HealthCheckService(
             HealthCheckRepository healthCheckRepository,
+            AlertEventRepository alertEventRepository,
             StatusClassifier statusClassifier) {
 
         this.healthCheckRepository = healthCheckRepository;
+        this.alertEventRepository = alertEventRepository;
         this.statusClassifier = statusClassifier;
     }
 
@@ -55,10 +62,13 @@ public class HealthCheckService {
 
         LocalDateTime checkedAt = LocalDateTime.now();
 
+        String previousStatus = monitoredApi.getCurrentStatus();
+        String newStatus = status.name();
+
         HealthCheck healthCheck = new HealthCheck();
 
         healthCheck.setMonitoredApi(monitoredApi);
-        healthCheck.setStatus(status.name());
+        healthCheck.setStatus(newStatus);
         healthCheck.setHttpStatusCode(
                 probeResult.getStatusCode()
         );
@@ -76,7 +86,15 @@ public class HealthCheckService {
         HealthCheck savedHealthCheck =
                 healthCheckRepository.save(healthCheck);
 
-        monitoredApi.setCurrentStatus(status.name());
+        // Handle DOWN and RECOVERY state transitions.
+        handleAlertTransition(
+                monitoredApi,
+                previousStatus,
+                newStatus,
+                checkedAt
+        );
+
+        monitoredApi.setCurrentStatus(newStatus);
         monitoredApi.setLastCheckedAt(checkedAt);
 
         if (monitoredApi.getIntervalSeconds() == null
@@ -97,7 +115,99 @@ public class HealthCheckService {
         return savedHealthCheck;
     }
 
-    // Get paginated health-check history
+    private void handleAlertTransition(
+            MonitoredApi monitoredApi,
+            String previousStatus,
+            String newStatus,
+            LocalDateTime checkedAt) {
+
+        boolean wasAvailable = isAvailable(previousStatus);
+        boolean isNowAvailable = isAvailable(newStatus);
+
+        // Available or UNKNOWN -> DOWN
+        if (!"DOWN".equals(previousStatus)
+                && "DOWN".equals(newStatus)) {
+
+            createDownEvent(monitoredApi, checkedAt);
+            return;
+        }
+
+        // DOWN -> UP or SLOW
+        if ("DOWN".equals(previousStatus) && isNowAvailable) {
+
+            recoverDownEvent(monitoredApi, checkedAt);
+        }
+    }
+
+    private boolean isAvailable(String status) {
+        return "UP".equals(status) || "SLOW".equals(status);
+    }
+
+    private void createDownEvent(
+            MonitoredApi monitoredApi,
+            LocalDateTime checkedAt) {
+
+        Optional<AlertEvent> existingDownEvent =
+                alertEventRepository
+                        .findFirstByMonitoredApiIdAndEventTypeAndResolvedAtIsNullOrderByStartedAtDesc(
+                                monitoredApi.getId(),
+                                "DOWN"
+                        );
+
+        // Prevent duplicate unresolved DOWN events.
+        if (existingDownEvent.isPresent()) {
+            return;
+        }
+
+        AlertEvent alertEvent = new AlertEvent();
+
+        alertEvent.setMonitoredApi(monitoredApi);
+        alertEvent.setEventType("DOWN");
+        alertEvent.setStartedAt(checkedAt);
+        alertEvent.setDeliveryStatus("PENDING");
+
+        alertEventRepository.save(alertEvent);
+    }
+
+    private void recoverDownEvent(
+            MonitoredApi monitoredApi,
+            LocalDateTime checkedAt) {
+
+        Optional<AlertEvent> downEventOptional =
+                alertEventRepository
+                        .findFirstByMonitoredApiIdAndEventTypeAndResolvedAtIsNullOrderByStartedAtDesc(
+                                monitoredApi.getId(),
+                                "DOWN"
+                        );
+
+        if (downEventOptional.isEmpty()) {
+            return;
+        }
+
+        AlertEvent downEvent = downEventOptional.get();
+
+        long downtimeSeconds =
+                Duration.between(
+                        downEvent.getStartedAt(),
+                        checkedAt
+                ).getSeconds();
+
+        downEvent.setResolvedAt(checkedAt);
+        downEvent.setDowntimeSeconds(downtimeSeconds);
+
+        alertEventRepository.save(downEvent);
+
+        AlertEvent recoveryEvent = new AlertEvent();
+
+        recoveryEvent.setMonitoredApi(monitoredApi);
+        recoveryEvent.setEventType("RECOVERY");
+        recoveryEvent.setStartedAt(checkedAt);
+        recoveryEvent.setDowntimeSeconds(downtimeSeconds);
+        recoveryEvent.setDeliveryStatus("PENDING");
+
+        alertEventRepository.save(recoveryEvent);
+    }
+
     @Transactional(readOnly = true)
     public Page<HealthCheckResponse> getHealthCheckHistory(
             Long monitoredApiId,
@@ -111,7 +221,6 @@ public class HealthCheckService {
                 .map(HealthCheckResponse::new);
     }
 
-    // Calculate uptime percentage for a date range
     @Transactional(readOnly = true)
     public double calculateUptime(
             Long monitoredApiId,
@@ -138,8 +247,6 @@ public class HealthCheckService {
 
         LocalDateTime startDateTime = from.atStartOfDay();
 
-        // Include the complete end date.
-        // The next day's midnight is excluded.
         LocalDateTime endDateTime =
                 to.plusDays(1).atStartOfDay();
 
@@ -167,6 +274,7 @@ public class HealthCheckService {
         return (availableChecks * 100.0) / totalChecks;
     }
 }
+
 
 
 

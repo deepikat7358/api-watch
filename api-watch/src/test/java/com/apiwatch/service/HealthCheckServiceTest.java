@@ -2,19 +2,27 @@
 package com.apiwatch.service;
 
 import com.apiwatch.dto.ProbeResult;
+import com.apiwatch.entity.AlertEvent;
 import com.apiwatch.entity.HealthCheck;
 import com.apiwatch.entity.MonitoredApi;
+import com.apiwatch.repository.AlertEventRepository;
 import com.apiwatch.repository.HealthCheckRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class HealthCheckServiceTest {
 
     private HealthCheckRepository healthCheckRepository;
+
+    private AlertEventRepository alertEventRepository;
 
     private HealthCheckService healthCheckService;
 
@@ -26,11 +34,15 @@ class HealthCheckServiceTest {
         healthCheckRepository =
                 mock(HealthCheckRepository.class);
 
+        alertEventRepository =
+                mock(AlertEventRepository.class);
+
         StatusClassifier statusClassifier =
                 new StatusClassifier();
 
         healthCheckService = new HealthCheckService(
                 healthCheckRepository,
+                alertEventRepository,
                 statusClassifier
         );
 
@@ -38,21 +50,20 @@ class HealthCheckServiceTest {
 
         monitoredApi.setSlowThresholdMs(1000);
         monitoredApi.setIntervalSeconds(60);
+
+        when(healthCheckRepository.save(any(HealthCheck.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        when(alertEventRepository.save(any(AlertEvent.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
     void shouldSaveUpHealthCheck() {
 
         ProbeResult probeResult = new ProbeResult(
-                200,
-                200,
-                500,
-                null,
-                null
+                200, 200, 500, null, null
         );
-
-        when(healthCheckRepository.save(any(HealthCheck.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
 
         HealthCheck saved =
                 healthCheckService.saveResult(
@@ -73,15 +84,8 @@ class HealthCheckServiceTest {
     void shouldSaveDownHealthCheck() {
 
         ProbeResult probeResult = new ProbeResult(
-                500,
-                300,
-                100,
-                null,
-                null
+                500, 300, 100, null, null
         );
-
-        when(healthCheckRepository.save(any(HealthCheck.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
 
         HealthCheck saved =
                 healthCheckService.saveResult(
@@ -97,15 +101,8 @@ class HealthCheckServiceTest {
     void shouldSaveSlowHealthCheck() {
 
         ProbeResult probeResult = new ProbeResult(
-                200,
-                1500,
-                500,
-                null,
-                null
+                200, 1500, 500, null, null
         );
-
-        when(healthCheckRepository.save(any(HealthCheck.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
 
         HealthCheck saved =
                 healthCheckService.saveResult(
@@ -127,9 +124,6 @@ class HealthCheckServiceTest {
                 "TIMEOUT",
                 "Request timed out"
         );
-
-        when(healthCheckRepository.save(any(HealthCheck.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
 
         HealthCheck saved =
                 healthCheckService.saveResult(
@@ -183,15 +177,8 @@ class HealthCheckServiceTest {
     void shouldUpdateMonitoredApiStatusAndTimestamps() {
 
         ProbeResult probeResult = new ProbeResult(
-                200,
-                200,
-                500,
-                null,
-                null
+                200, 200, 500, null, null
         );
-
-        when(healthCheckRepository.save(any(HealthCheck.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
 
         HealthCheck saved =
                 healthCheckService.saveResult(
@@ -216,6 +203,169 @@ class HealthCheckServiceTest {
         verify(healthCheckRepository, times(1))
                 .save(any(HealthCheck.class));
     }
+
+    // DAY 27 TEST 1:
+    // First DOWN check should create one DOWN event.
+    @Test
+    void shouldCreateDownEventWhenApiGoesDown() {
+
+        ProbeResult probeResult = new ProbeResult(
+                500, 300, 100, null, null
+        );
+
+        when(alertEventRepository
+                .findFirstByMonitoredApiIdAndEventTypeAndResolvedAtIsNullOrderByStartedAtDesc(
+                        any(), eq("DOWN")))
+                .thenReturn(Optional.empty());
+
+        healthCheckService.saveResult(
+                monitoredApi,
+                probeResult
+        );
+
+        assertEquals("DOWN", monitoredApi.getCurrentStatus());
+
+        verify(alertEventRepository, times(1))
+                .save(argThat(event ->
+                        "DOWN".equals(event.getEventType())
+                                && event.getStartedAt() != null
+                                && event.getResolvedAt() == null
+                ));
+    }
+
+    // DAY 27 TEST 2:
+    // Repeated DOWN checks should not create duplicate events.
+    @Test
+    void shouldNotCreateDuplicateDownEvents() {
+
+        ProbeResult downResult = new ProbeResult(
+                500, 300, 100, null, null
+        );
+
+        when(alertEventRepository
+                .findFirstByMonitoredApiIdAndEventTypeAndResolvedAtIsNullOrderByStartedAtDesc(
+                        any(), eq("DOWN")))
+                .thenReturn(Optional.empty());
+
+        // First check: UNKNOWN -> DOWN
+        healthCheckService.saveResult(
+                monitoredApi,
+                downResult
+        );
+
+        // Second check: DOWN -> DOWN
+        healthCheckService.saveResult(
+                monitoredApi,
+                downResult
+        );
+
+        assertEquals("DOWN", monitoredApi.getCurrentStatus());
+
+        verify(alertEventRepository, times(1))
+                .save(any(AlertEvent.class));
+    }
+
+    // DAY 27 TEST 3:
+    // DOWN -> UP should resolve downtime and create RECOVERY event.
+    @Test
+    void shouldCreateRecoveryEventWhenApiRecovers() {
+
+        monitoredApi.setCurrentStatus("DOWN");
+
+        LocalDateTime downStartedAt =
+                LocalDateTime.now().minusSeconds(120);
+
+        AlertEvent downEvent = new AlertEvent();
+
+        downEvent.setMonitoredApi(monitoredApi);
+        downEvent.setEventType("DOWN");
+        downEvent.setStartedAt(downStartedAt);
+        downEvent.setDeliveryStatus("PENDING");
+
+        when(alertEventRepository
+                .findFirstByMonitoredApiIdAndEventTypeAndResolvedAtIsNullOrderByStartedAtDesc(
+                        any(), eq("DOWN")))
+                .thenReturn(Optional.of(downEvent));
+
+        ProbeResult upResult = new ProbeResult(
+                200, 200, 500, null, null
+        );
+
+        healthCheckService.saveResult(
+                monitoredApi,
+                upResult
+        );
+
+        assertEquals("UP", monitoredApi.getCurrentStatus());
+
+        assertNotNull(downEvent.getResolvedAt());
+        assertNotNull(downEvent.getDowntimeSeconds());
+
+        assertTrue(downEvent.getDowntimeSeconds() >= 120);
+
+        verify(alertEventRepository, times(2))
+                .save(any(AlertEvent.class));
+
+        verify(alertEventRepository)
+                .save(argThat(event ->
+                        "RECOVERY".equals(event.getEventType())
+                                && event.getStartedAt() != null
+                                && event.getDowntimeSeconds() != null
+                ));
+    }
+
+    // DAY 27 TEST 4:
+    // UP -> SLOW is still available; no alert should be created.
+    @Test
+    void shouldNotCreateAlertWhenApiBecomesSlow() {
+
+        monitoredApi.setCurrentStatus("UP");
+
+        ProbeResult slowResult = new ProbeResult(
+                200, 1500, 500, null, null
+        );
+
+        healthCheckService.saveResult(
+                monitoredApi,
+                slowResult
+        );
+
+        assertEquals("SLOW", monitoredApi.getCurrentStatus());
+
+        verify(alertEventRepository, never())
+                .save(any(AlertEvent.class));
+    }
+
+    // DAY 27 TEST 5:
+    // SLOW -> DOWN should create a DOWN event.
+    @Test
+    void shouldCreateDownEventWhenSlowApiGoesDown() {
+
+        monitoredApi.setCurrentStatus("SLOW");
+
+        when(alertEventRepository
+                .findFirstByMonitoredApiIdAndEventTypeAndResolvedAtIsNullOrderByStartedAtDesc(
+                        any(), eq("DOWN")))
+                .thenReturn(Optional.empty());
+
+        ProbeResult downResult = new ProbeResult(
+                500, 300, 100, null, null
+        );
+
+        healthCheckService.saveResult(
+                monitoredApi,
+                downResult
+        );
+
+        assertEquals("DOWN", monitoredApi.getCurrentStatus());
+
+        verify(alertEventRepository, times(1))
+                .save(argThat(event ->
+                        "DOWN".equals(event.getEventType())
+                ));
+    }
 }
+
+
 
 
