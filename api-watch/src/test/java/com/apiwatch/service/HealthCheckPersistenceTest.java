@@ -14,9 +14,10 @@ import com.apiwatch.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -93,16 +94,19 @@ class HealthCheckPersistenceTest {
         assertEquals(250L, saved.getResponseTimeMs());
         assertNotNull(saved.getCheckedAt());
 
-        // 7. Retrieve history from database
-        List<HealthCheck> history =
+        // 7. Retrieve paginated history from database
+        Page<HealthCheck> history =
                 healthCheckRepository
                         .findByMonitoredApiIdOrderByCheckedAtDesc(
-                                api.getId()
+                                api.getId(),
+                                PageRequest.of(0, 10)
                         );
 
-        assertEquals(1, history.size());
-        assertEquals(saved.getId(), history.get(0).getId());
-        assertEquals("UP", history.get(0).getStatus());
+        assertEquals(1, history.getTotalElements());
+        assertEquals(1, history.getContent().size());
+        assertEquals(saved.getId(), history.getContent().get(0).getId());
+        assertEquals("UP", history.getContent().get(0).getStatus());
     }
 }
+
 

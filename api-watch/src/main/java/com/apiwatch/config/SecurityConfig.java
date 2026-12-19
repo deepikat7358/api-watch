@@ -1,4 +1,5 @@
 
+
 package com.apiwatch.config;
 
 import com.apiwatch.filter.JwtAuthenticationFilter;
@@ -38,6 +39,7 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers("/health").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
                 .anyRequest().authenticated()
             )
@@ -66,4 +68,3 @@ public class SecurityConfig {
         return http.build();
     }
 }
-
