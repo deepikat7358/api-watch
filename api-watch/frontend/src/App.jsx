@@ -1,16 +1,20 @@
 
+
 import {
     BrowserRouter,
     Routes,
     Route,
-    Navigate,
-    useNavigate
+    Navigate
 } from "react-router-dom";
 
 import { AuthProvider, useAuth } from "./context/AuthContext";
 
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import DashboardPage from "./pages/DashboardPage";
+import ProjectsPage from "./pages/ProjectsPage";
+
+import DashboardLayout from "./components/DashboardLayout";
 
 function ProtectedRoute({ children }) {
 
@@ -30,35 +34,6 @@ function PublicRoute({ children }) {
         : children;
 }
 
-function DashboardPage() {
-
-    const { user, logout } = useAuth();
-    const navigate = useNavigate();
-
-    const handleLogout = () => {
-        logout();
-        navigate("/login", { replace: true });
-    };
-
-    return (
-        <div>
-            <h1>API Watch - Dashboard</h1>
-
-            <h2>Welcome, {user?.name}!</h2>
-            <p>Email: {user?.email}</p>
-            <p>Role: {user?.role}</p>
-
-            <button onClick={handleLogout}>
-                Logout
-            </button>
-        </div>
-    );
-}
-
-function ProjectsPage() {
-    return <h1>API Watch - Projects</h1>;
-}
-
 function AlertsPage() {
     return <h1>API Watch - Alerts</h1>;
 }
@@ -68,14 +43,7 @@ function AppRoutes() {
     return (
         <Routes>
 
-            <Route
-                path="/"
-                element={
-                    <ProtectedRoute>
-                        <DashboardPage />
-                    </ProtectedRoute>
-                }
-            />
+            {/* Public Routes */}
 
             <Route
                 path="/login"
@@ -95,32 +63,37 @@ function AppRoutes() {
                 }
             />
 
-            <Route
-                path="/dashboard"
-                element={
-                    <ProtectedRoute>
-                        <DashboardPage />
-                    </ProtectedRoute>
-                }
-            />
+            {/* Protected Dashboard Layout */}
 
             <Route
-                path="/projects"
                 element={
                     <ProtectedRoute>
-                        <ProjectsPage />
+                        <DashboardLayout />
                     </ProtectedRoute>
                 }
-            />
+            >
 
-            <Route
-                path="/alerts"
-                element={
-                    <ProtectedRoute>
-                        <AlertsPage />
-                    </ProtectedRoute>
-                }
-            />
+                <Route
+                    path="/"
+                    element={<Navigate to="/dashboard" replace />}
+                />
+
+                <Route
+                    path="/dashboard"
+                    element={<DashboardPage />}
+                />
+
+                <Route
+                    path="/projects"
+                    element={<ProjectsPage />}
+                />
+
+                <Route
+                    path="/alerts"
+                    element={<AlertsPage />}
+                />
+
+            </Route>
 
             <Route
                 path="*"
@@ -143,4 +116,5 @@ function App() {
 }
 
 export default App;
+
 
