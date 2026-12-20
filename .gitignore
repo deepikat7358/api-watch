@@ -1,28 +1,14 @@
+# React / Node.js
+node_modules/
+dist/
+dist-ssr/
+*.local
 
-# Java
-*.class
-*.log
-target/
-build/
-
-# Environment and secrets
+# Environment variables
 .env
 .env.*
 !.env.example
-
-# IDE
-.idea/
-*.iml
-.vscode/
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# React / Node
-node_modules/
-dist/
-
-# Temporary files
-*.tmp
-*.bak
+# Environment variables
+.env
+.env.*
+!.env.example
