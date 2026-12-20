@@ -4,6 +4,7 @@ public record DashboardSummary(
         long totalApis,
         long upCount,
         long downCount,
-        long slowCount
+        long slowCount,
+        double uptimePercentage
 ) {
 }
