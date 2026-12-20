@@ -1,37 +1,58 @@
 
+import {
+    BrowserRouter,
+    Routes,
+    Route,
+    Navigate,
+    useNavigate
+} from "react-router-dom";
 
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { checkBackend } from "./api/testApi";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 
-function LoginPage() {
-    const [backendStatus, setBackendStatus] = useState("Checking...");
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
 
-    useEffect(() => {
-        checkBackend()
-            .then((response) => {
-                setBackendStatus(response);
-            })
-            .catch((error) => {
-                console.error("Backend connection failed:", error);
-                setBackendStatus("Backend Connection Failed");
-            });
-    }, []);
+function ProtectedRoute({ children }) {
 
-    return (
-        <div>
-            <h1>API Watch - Login Page</h1>
-            <h2>Backend Status: {backendStatus}</h2>
-        </div>
-    );
+    const { isAuthenticated } = useAuth();
+
+    return isAuthenticated
+        ? children
+        : <Navigate to="/login" replace />;
 }
 
-function RegisterPage() {
-    return <h1>API Watch - Register Page</h1>;
+function PublicRoute({ children }) {
+
+    const { isAuthenticated } = useAuth();
+
+    return isAuthenticated
+        ? <Navigate to="/dashboard" replace />
+        : children;
 }
 
 function DashboardPage() {
-    return <h1>API Watch - Dashboard</h1>;
+
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
+
+    const handleLogout = () => {
+        logout();
+        navigate("/login", { replace: true });
+    };
+
+    return (
+        <div>
+            <h1>API Watch - Dashboard</h1>
+
+            <h2>Welcome, {user?.name}!</h2>
+            <p>Email: {user?.email}</p>
+            <p>Role: {user?.role}</p>
+
+            <button onClick={handleLogout}>
+                Logout
+            </button>
+        </div>
+    );
 }
 
 function ProjectsPage() {
@@ -42,19 +63,84 @@ function AlertsPage() {
     return <h1>API Watch - Alerts</h1>;
 }
 
-function App() {
+function AppRoutes() {
+
     return (
-        <BrowserRouter>
-            <Routes>
-                <Route path="/" element={<Navigate to="/login" replace />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/projects" element={<ProjectsPage />} />
-                <Route path="/alerts" element={<AlertsPage />} />
-            </Routes>
-        </BrowserRouter>
+        <Routes>
+
+            <Route
+                path="/"
+                element={
+                    <ProtectedRoute>
+                        <DashboardPage />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/login"
+                element={
+                    <PublicRoute>
+                        <LoginPage />
+                    </PublicRoute>
+                }
+            />
+
+            <Route
+                path="/register"
+                element={
+                    <PublicRoute>
+                        <RegisterPage />
+                    </PublicRoute>
+                }
+            />
+
+            <Route
+                path="/dashboard"
+                element={
+                    <ProtectedRoute>
+                        <DashboardPage />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/projects"
+                element={
+                    <ProtectedRoute>
+                        <ProjectsPage />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/alerts"
+                element={
+                    <ProtectedRoute>
+                        <AlertsPage />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="*"
+                element={<Navigate to="/" replace />}
+            />
+
+        </Routes>
+    );
+}
+
+function App() {
+
+    return (
+        <AuthProvider>
+            <BrowserRouter>
+                <AppRoutes />
+            </BrowserRouter>
+        </AuthProvider>
     );
 }
 
 export default App;
+
