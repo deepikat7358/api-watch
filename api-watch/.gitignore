@@ -1,8 +1,22 @@
 HELP.md
+
+# Maven
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Docker
+*.log
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
 
 ### STS ###
 .apt_generated

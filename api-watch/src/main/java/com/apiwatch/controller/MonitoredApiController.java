@@ -1,5 +1,6 @@
 
 
+
 package com.apiwatch.controller;
 
 import com.apiwatch.dto.MonitoredApiRequest;
@@ -19,6 +20,10 @@ import com.apiwatch.service.HealthCheckService;
 
 import jakarta.validation.Valid;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -33,6 +38,11 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
+@Tag(
+        name = "Monitored APIs",
+        description = "Manage monitored APIs, perform health checks and view uptime history"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class MonitoredApiController {
 
     private final MonitoredApiService monitoredApiService;
@@ -52,8 +62,11 @@ public class MonitoredApiController {
         this.userRepository = userRepository;
     }
 
-    // Add a monitored API to a project
     @PostMapping("/projects/{projectId}/apis")
+    @Operation(
+            summary = "Add a monitored API",
+            description = "Adds a new API endpoint to an existing project."
+    )
     public ResponseEntity<MonitoredApiResponse> addMonitoredApi(
             @PathVariable Long projectId,
             @Valid @RequestBody MonitoredApiRequest request,
@@ -70,8 +83,11 @@ public class MonitoredApiController {
                 .body(new MonitoredApiResponse(api));
     }
 
-    // Get all monitored APIs belonging to a project
     @GetMapping("/projects/{projectId}/apis")
+    @Operation(
+            summary = "Get project monitored APIs",
+            description = "Retrieves all monitored APIs associated with a project."
+    )
     public ResponseEntity<List<MonitoredApiResponse>> getMonitoredApis(
             @PathVariable Long projectId,
             Authentication authentication) {
@@ -88,8 +104,11 @@ public class MonitoredApiController {
         return ResponseEntity.ok(response);
     }
 
-    // Get a specific monitored API
     @GetMapping("/apis/{apiId}")
+    @Operation(
+            summary = "Get monitored API by ID",
+            description = "Retrieves the details of a specific monitored API."
+    )
     public ResponseEntity<MonitoredApiResponse> getMonitoredApiById(
             @PathVariable Long apiId,
             Authentication authentication) {
@@ -102,8 +121,11 @@ public class MonitoredApiController {
         return ResponseEntity.ok(new MonitoredApiResponse(api));
     }
 
-    // Update an existing monitored API
     @PutMapping("/apis/{apiId}")
+    @Operation(
+            summary = "Update monitored API",
+            description = "Updates the configuration of an existing monitored API."
+    )
     public ResponseEntity<MonitoredApiResponse> updateMonitoredApi(
             @PathVariable Long apiId,
             @Valid @RequestBody MonitoredApiRequest request,
@@ -118,8 +140,11 @@ public class MonitoredApiController {
         return ResponseEntity.ok(new MonitoredApiResponse(api));
     }
 
-    // Pause or resume a monitored API
     @PatchMapping("/apis/{apiId}/active")
+    @Operation(
+            summary = "Pause or resume monitored API",
+            description = "Changes the active monitoring state of an API."
+    )
     public ResponseEntity<MonitoredApiResponse> updateMonitoredApiActive(
             @PathVariable Long apiId,
             @Valid @RequestBody MonitoredApiActiveRequest request,
@@ -134,8 +159,11 @@ public class MonitoredApiController {
         return ResponseEntity.ok(new MonitoredApiResponse(api));
     }
 
-    // Manually probe an API and save its health check history
     @PostMapping("/apis/{apiId}/probe")
+    @Operation(
+            summary = "Manually probe an API",
+            description = "Performs an immediate health check and saves its result."
+    )
     public ResponseEntity<HealthCheckResponse> probeApi(
             @PathVariable Long apiId,
             Authentication authentication) {
@@ -153,21 +181,22 @@ public class MonitoredApiController {
         );
     }
 
-    // Get paginated health-check history
     @GetMapping("/apis/{apiId}/checks")
+    @Operation(
+            summary = "Get health check history",
+            description = "Retrieves paginated health check records for a monitored API. Page starts at 0; size must be between 1 and 100."
+    )
     public ResponseEntity<Page<HealthCheckResponse>> getHealthCheckHistory(
             @PathVariable Long apiId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             Authentication authentication) {
 
-        // Validate API ownership
         monitoredApiService.getMonitoredApiById(
                 apiId,
                 authentication.getName()
         );
 
-        // Validate pagination values
         if (page < 0 || size < 1 || size > 100) {
             throw new IllegalArgumentException(
                     "Invalid pagination values. Page must be >= 0 "
@@ -186,21 +215,22 @@ public class MonitoredApiController {
         return ResponseEntity.ok(response);
     }
 
-    // Get API uptime percentage for a date range
     @GetMapping("/apis/{apiId}/uptime")
+    @Operation(
+            summary = "Calculate API uptime",
+            description = "Calculates the API uptime percentage between the supplied start and end dates."
+    )
     public ResponseEntity<Double> getApiUptime(
             @PathVariable Long apiId,
             @RequestParam LocalDate from,
             @RequestParam LocalDate to,
             Authentication authentication) {
 
-        // Validate API ownership
         monitoredApiService.getMonitoredApiById(
                 apiId,
                 authentication.getName()
         );
 
-        // Calculate uptime percentage
         double uptime =
                 healthCheckService.calculateUptime(
                         apiId,
@@ -211,8 +241,11 @@ public class MonitoredApiController {
         return ResponseEntity.ok(uptime);
     }
 
-    // Delete a monitored API
     @DeleteMapping("/apis/{apiId}")
+    @Operation(
+            summary = "Delete monitored API",
+            description = "Deletes a monitored API belonging to the authenticated user."
+    )
     public ResponseEntity<Void> deleteMonitoredApi(
             @PathVariable Long apiId,
             Authentication authentication) {

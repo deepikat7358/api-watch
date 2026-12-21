@@ -1,6 +1,4 @@
 
-
-
 package com.apiwatch.config;
 
 import com.apiwatch.filter.JwtAuthenticationFilter;
@@ -8,6 +6,7 @@ import com.apiwatch.filter.JwtAuthenticationFilter;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -26,6 +25,9 @@ import java.util.List;
 @Configuration
 public class SecurityConfig {
 
+    @Value("${FRONTEND_ORIGIN:http://localhost:5173}")
+    private String frontendOrigin;
+
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
@@ -43,7 +45,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-            List.of("http://localhost:5173")
+            List.of(frontendOrigin)
         );
 
         configuration.setAllowedMethods(
@@ -76,8 +78,19 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                // Public endpoints
                 .requestMatchers("/health").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+
+                // Swagger endpoints
+                .requestMatchers(
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/v3/api-docs/**"
+                ).permitAll()
+
+                // All remaining endpoints require JWT
                 .anyRequest().authenticated()
             )
 

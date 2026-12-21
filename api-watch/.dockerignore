@@ -1,0 +1,11 @@
+.git
+.gitignore
+.mvn
+target
+frontend
+.env
+.env.*
+!.env.example
+.idea
+.vscode
+*.log

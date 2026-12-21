@@ -3,6 +3,10 @@ package com.apiwatch.controller;
 
 import java.util.Map;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +18,8 @@ import com.apiwatch.repository.UserRepository;
 
 @RestController
 @RequestMapping("/api/v1/users")
+@Tag(name = "User Profile", description = "Authenticated user profile information")
+@SecurityRequirement(name = "bearerAuth")
 public class UserController {
 
     private final UserRepository userRepository;
@@ -23,6 +29,10 @@ public class UserController {
     }
 
     @GetMapping("/me")
+    @Operation(
+            summary = "Get current user profile",
+            description = "Retrieves the profile details of the currently authenticated user."
+    )
     public ResponseEntity<?> getCurrentUser(Authentication authentication) {
 
         String email = authentication.getName();
@@ -40,4 +50,5 @@ public class UserController {
         ));
     }
 }
+
 

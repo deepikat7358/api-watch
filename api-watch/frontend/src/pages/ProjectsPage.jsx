@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
     getProjects,
@@ -10,6 +11,8 @@ import {
 } from "../api/projectApi";
 
 function ProjectsPage() {
+
+    const navigate = useNavigate();
 
     const [projects, setProjects] = useState([]);
     const [selectedProject, setSelectedProject] = useState(null);
@@ -197,6 +200,10 @@ function ProjectsPage() {
         } finally {
             setProbingId(null);
         }
+    };
+
+    const handleViewDetails = (apiId) => {
+        navigate(`/apis/${apiId}`);
     };
 
     return (
@@ -407,15 +414,26 @@ function ProjectsPage() {
                                             </span>
                                         </div>
 
-                                        <button
-                                            type="button"
-                                            disabled={probingId === api.id}
-                                            onClick={() => handleProbe(api.id)}
-                                        >
-                                            {probingId === api.id
-                                                ? "Checking..."
-                                                : "Check Health"}
-                                        </button>
+                                        <div className="api-item-actions">
+
+                                            <button
+                                                type="button"
+                                                disabled={probingId === api.id}
+                                                onClick={() => handleProbe(api.id)}
+                                            >
+                                                {probingId === api.id
+                                                    ? "Checking..."
+                                                    : "Check Health"}
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => handleViewDetails(api.id)}
+                                            >
+                                                View Details
+                                            </button>
+
+                                        </div>
 
                                     </div>
 

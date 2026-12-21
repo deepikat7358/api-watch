@@ -1,5 +1,4 @@
 
-
 import {
     BrowserRouter,
     Routes,
@@ -7,12 +6,15 @@ import {
     Navigate
 } from "react-router-dom";
 
+
 import { AuthProvider, useAuth } from "./context/AuthContext";
 
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
 import ProjectsPage from "./pages/ProjectsPage";
+import ApiDetailsPage from "./pages/ApiDetailsPage";
+import AlertsPage from "./pages/AlertsPage";
 
 import DashboardLayout from "./components/DashboardLayout";
 
@@ -34,9 +36,7 @@ function PublicRoute({ children }) {
         : children;
 }
 
-function AlertsPage() {
-    return <h1>API Watch - Alerts</h1>;
-}
+
 
 function AppRoutes() {
 
@@ -89,6 +89,11 @@ function AppRoutes() {
                 />
 
                 <Route
+                    path="/apis/:apiId"
+                    element={<ApiDetailsPage />}
+                />
+
+                <Route
                     path="/alerts"
                     element={<AlertsPage />}
                 />
@@ -116,5 +121,3 @@ function App() {
 }
 
 export default App;
-
-

@@ -9,12 +9,19 @@ import com.apiwatch.service.AuthService;
 
 import jakarta.validation.Valid;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(
+        name = "Authentication",
+        description = "Register new users and authenticate existing users"
+)
 public class AuthController {
 
     private final AuthService authService;
@@ -24,6 +31,10 @@ public class AuthController {
     }
 
     @PostMapping("/register")
+    @Operation(
+            summary = "Register a new user",
+            description = "Creates a new API Watch account using name, email and password."
+    )
     public ResponseEntity<String> registerUser(
             @Valid @RequestBody RegisterRequest request) {
 
@@ -35,6 +46,10 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Operation(
+            summary = "Login to API Watch",
+            description = "Authenticates a registered user and returns a JWT token."
+    )
     public ResponseEntity<LoginResponse> loginUser(
             @Valid @RequestBody LoginRequest request) {
 
@@ -43,5 +58,3 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 }
-
-
