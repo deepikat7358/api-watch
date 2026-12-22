@@ -288,53 +288,36 @@ function DashboardPage() {
 
             {/* Welcome Section */}
 
-            <div className="dashboard-welcome">
+<div className="dashboard-welcome">
 
-                <h2>Welcome back, {user?.name}!</h2>
+    <div className="welcome-content">
+        <h2>
+            Welcome back, {user?.name}! 👋
+        </h2>
 
-                <p>
-                    Here's what's happening with your APIs today.
-                </p>
+        <p>
+            Here's what's happening with your APIs today.
+        </p>
+    </div>
 
-            </div>
+</div>
 
             {/* Statistics */}
 
-            <div className="statistics-grid">
-
-                {statistics.map((item) => (
-
-                    <div
-                        className="stat-card"
-                        key={item.title}
-                    >
-
-                        <div className={`stat-icon ${item.color}`}>
-                            {item.icon}
-                        </div>
-
-                        <div className="stat-details">
-
-                            <p>{item.title}</p>
-
-                            <h2>
-                                {loading ? "..." : item.value}
-                            </h2>
-
-                        </div>
-
-                    </div>
-
-                ))}
-
+<div className="statistics-grid">
+    {statistics.map((item) => (
+        <div className={`stat-card stat-card-${item.color}`} key={item.title}>
+            <div className={`stat-icon ${item.color}`}>
+                {item.icon}
             </div>
 
-            {error && (
-                <p className="dashboard-error">
-                    {error}
-                </p>
-            )}
-
+            <div className="stat-details">
+                <p>{item.title}</p>
+                <h2>{loading ? "..." : item.value}</h2>
+            </div>
+        </div>
+    ))}
+</div>
             {/* Response Time Chart */}
 
             <div className="dashboard-chart-container">

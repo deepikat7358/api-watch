@@ -9,7 +9,21 @@ import {
     Tooltip
 } from "recharts";
 
+import { useTheme } from "../context/ThemeContext";
+
 function ResponseTimeChart({ history }) {
+
+    const { theme } = useTheme();
+    const isLight = theme === "light";
+
+    const chartColors = {
+        grid: isLight ? "#dbe7f5" : "#263247",
+        text: isLight ? "#64748b" : "#94a3b8",
+        tooltipBg: isLight ? "#ffffff" : "#172033",
+        tooltipBorder: isLight ? "#dce7f5" : "#263247",
+        tooltipText: isLight ? "#172554" : "#f8fafc",
+        line: isLight ? "#2563eb" : "#818cf8"
+    };
 
     const chartData = [...history]
         .filter((item) => item.responseTimeMs !== null)
@@ -34,6 +48,7 @@ function ResponseTimeChart({ history }) {
                     <h2>Response Time Overview</h2>
                     <p>API response time across recent health checks</p>
                 </div>
+
                 <span>Last 10 checks</span>
             </div>
 
@@ -57,32 +72,47 @@ function ResponseTimeChart({ history }) {
                     >
                         <CartesianGrid
                             strokeDasharray="3 3"
-                            stroke="#263247"
+                            stroke={chartColors.grid}
                         />
 
                         <XAxis
                             dataKey="time"
-                            stroke="#94a3b8"
-                            tick={{ fontSize: 12 }}
+                            stroke={chartColors.text}
+                            tick={{
+                                fontSize: 12,
+                                fill: chartColors.text
+                            }}
                         />
 
                         <YAxis
-                            stroke="#94a3b8"
-                            tick={{ fontSize: 12 }}
+                            stroke={chartColors.text}
+                            tick={{
+                                fontSize: 12,
+                                fill: chartColors.text
+                            }}
                             label={{
                                 value: "Milliseconds",
                                 angle: -90,
                                 position: "insideLeft",
-                                fill: "#94a3b8"
+                                fill: chartColors.text
                             }}
                         />
 
                         <Tooltip
                             contentStyle={{
-                                background: "#172033",
-                                border: "1px solid #263247",
-                                borderRadius: "8px",
-                                color: "#f8fafc"
+                                background: chartColors.tooltipBg,
+                                border: `1px solid ${chartColors.tooltipBorder}`,
+                                borderRadius: "10px",
+                                color: chartColors.tooltipText,
+                                boxShadow: isLight
+                                    ? "0 5px 18px rgba(37,99,235,0.10)"
+                                    : "0 5px 18px rgba(0,0,0,0.25)"
+                            }}
+                            itemStyle={{
+                                color: chartColors.line
+                            }}
+                            labelStyle={{
+                                color: chartColors.tooltipText
                             }}
                             formatter={(value) => [
                                 `${value} ms`,
@@ -93,13 +123,19 @@ function ResponseTimeChart({ history }) {
                         <Line
                             type="monotone"
                             dataKey="responseTime"
-                            stroke="#818cf8"
+                            stroke={chartColors.line}
                             strokeWidth={3}
                             dot={{
                                 r: 4,
-                                fill: "#818cf8"
+                                fill: chartColors.line,
+                                strokeWidth: 0
                             }}
-                            activeDot={{ r: 7 }}
+                            activeDot={{
+                                r: 7,
+                                fill: chartColors.line,
+                                stroke: isLight ? "#ffffff" : "#172033",
+                                strokeWidth: 2
+                            }}
                         />
 
                     </LineChart>
