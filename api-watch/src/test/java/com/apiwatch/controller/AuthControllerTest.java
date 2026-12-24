@@ -10,6 +10,7 @@ import com.apiwatch.exception.GlobalExceptionHandler;
 import com.apiwatch.exception.InvalidCredentialsException;
 import com.apiwatch.security.JwtService;
 import com.apiwatch.service.AuthService;
+import com.apiwatch.service.GoogleAuthService;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -42,6 +43,9 @@ class AuthControllerTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private GoogleAuthService googleAuthService;
 
     @MockitoBean
     private JwtService jwtService;

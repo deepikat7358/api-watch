@@ -4,8 +4,12 @@ package com.apiwatch.controller;
 import com.apiwatch.dto.RegisterRequest;
 import com.apiwatch.dto.LoginRequest;
 import com.apiwatch.dto.LoginResponse;
+import com.apiwatch.dto.GoogleLoginRequest;
+
 import com.apiwatch.entity.User;
+
 import com.apiwatch.service.AuthService;
+import com.apiwatch.service.GoogleAuthService;
 
 import jakarta.validation.Valid;
 
@@ -25,9 +29,14 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final GoogleAuthService googleAuthService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(
+            AuthService authService,
+            GoogleAuthService googleAuthService) {
+
         this.authService = authService;
+        this.googleAuthService = googleAuthService;
     }
 
     @PostMapping("/register")
@@ -54,6 +63,22 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request) {
 
         LoginResponse response = authService.loginUser(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/google")
+    @Operation(
+            summary = "Login with Google",
+            description = "Verifies a Google ID token and returns an API Lens JWT token."
+    )
+    public ResponseEntity<LoginResponse> googleLogin(
+            @RequestBody GoogleLoginRequest request) {
+
+        LoginResponse response =
+                googleAuthService.loginWithGoogle(
+                        request.getCredential()
+                );
 
         return ResponseEntity.ok(response);
     }

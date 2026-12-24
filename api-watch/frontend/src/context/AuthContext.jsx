@@ -1,6 +1,6 @@
 
 import { createContext, useContext, useState } from "react";
-import { loginUser } from "../api/authApi";
+import { loginUser, googleLoginUser } from "../api/authApi";
 
 const AuthContext = createContext(null);
 
@@ -15,28 +15,36 @@ export function AuthProvider({ children }) {
         return localStorage.getItem("apiwatch_token");
     });
 
+    const saveLoginSession = (response) => {
+
+        const userData = {
+            id: response.id,
+            name: response.name,
+            email: response.email,
+            role: response.role
+        };
+
+        localStorage.setItem("apiwatch_token", response.token);
+        localStorage.setItem("apiwatch_user", JSON.stringify(userData));
+
+        setToken(response.token);
+        setUser(userData);
+
+        return response;
+    };
+
     const login = async (loginData) => {
 
         const response = await loginUser(loginData);
 
-        localStorage.setItem("apiwatch_token", response.token);
-        localStorage.setItem("apiwatch_user", JSON.stringify({
-            id: response.id,
-            name: response.name,
-            email: response.email,
-            role: response.role
-        }));
+        return saveLoginSession(response);
+    };
 
-        setToken(response.token);
+    const googleLogin = async (credential) => {
 
-        setUser({
-            id: response.id,
-            name: response.name,
-            email: response.email,
-            role: response.role
-        });
+        const response = await googleLoginUser(credential);
 
-        return response;
+        return saveLoginSession(response);
     };
 
     const logout = () => {
@@ -57,6 +65,7 @@ export function AuthProvider({ children }) {
                 token,
                 isAuthenticated,
                 login,
+                googleLogin,
                 logout
             }}
         >

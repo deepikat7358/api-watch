@@ -25,7 +25,7 @@ import java.util.List;
 @Configuration
 public class SecurityConfig {
 
-    @Value("${FRONTEND_ORIGIN:http://localhost:5173}")
+    @Value("${FRONTEND_ORIGIN:http://localhost:3000}")
     private String frontendOrigin;
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;

@@ -20,3 +20,15 @@ export const loginUser = async (loginData) => {
 
     return response.data;
 };
+
+// Google login
+export const googleLoginUser = async (credential) => {
+    const response = await axiosClient.post(
+        "/api/auth/google",
+        {
+            credential: credential
+        }
+    );
+
+    return response.data;
+};

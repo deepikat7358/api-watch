@@ -1,0 +1,6 @@
+npm.cmd run dev
+
+cd /d "D:\API monitor\api-watch"
+docker compose up -d
+
+docker compose ps

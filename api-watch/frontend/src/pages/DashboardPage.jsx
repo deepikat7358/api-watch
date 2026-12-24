@@ -286,38 +286,118 @@ function DashboardPage() {
 
             </div>
 
-            {/* Welcome Section */}
+                                   {/* Welcome Banner */}
 
-<div className="dashboard-welcome">
+            <div className="dashboard-welcome">
 
-    <div className="welcome-content">
-        <h2>
-            Welcome back, {user?.name}! 👋
-        </h2>
+                <svg className="welcome-waves" viewBox="0 0 1000 110" preserveAspectRatio="none" aria-hidden="true">
+                    <path
+                        d="M0 65 C180 5 300 120 500 65 S820 15 1000 55 L1000 110 L0 110 Z"
+                        fill="white"
+                        opacity="0.12"
+                    />
+                    <path
+                        d="M0 85 C220 35 350 110 580 75 S850 45 1000 80 L1000 110 L0 110 Z"
+                        fill="white"
+                        opacity="0.10"
+                    />
+                </svg>
 
-        <p>
-            Here's what's happening with your APIs today.
-        </p>
-    </div>
+                <div className="welcome-shield">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path
+                            d="M12 2.8L19 5.7V11.2C19 15.7 16.1 19.2 12 21.2C7.9 19.2 5 15.7 5 11.2V5.7L12 2.8Z"
+                            fill="#0A66F5"
+                        />
+                        <path
+                            d="M8.5 12.1L10.8 14.4L15.8 9.4"
+                            stroke="white"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    </svg>
+                </div>
 
-</div>
+                <div className="welcome-content">
+                    <h2>Welcome back, {user?.name || "there"}!</h2>
+                    <p>Here's what's happening with your APIs today.</p>
+                </div>
 
-            {/* Statistics */}
+                <div className="welcome-chart-icon">
+                    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                        <path
+                            d="M10 52V12M10 52H56"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                        />
+                        <rect x="17" y="32" width="9" height="20" rx="2" fill="currentColor"/>
+                        <rect x="31" y="21" width="9" height="31" rx="2" fill="currentColor"/>
+                        <rect x="45" y="10" width="9" height="42" rx="2" fill="currentColor"/>
+                    </svg>
+                </div>
 
-<div className="statistics-grid">
-    {statistics.map((item) => (
-        <div className={`stat-card stat-card-${item.color}`} key={item.title}>
-            <div className={`stat-icon ${item.color}`}>
-                {item.icon}
             </div>
 
-            <div className="stat-details">
-                <p>{item.title}</p>
-                <h2>{loading ? "..." : item.value}</h2>
+            {/* Statistics Cards */}
+
+            <div className="statistics-grid">
+                {statistics.map((item) => (
+                    <div
+                        className={`stat-card stat-card-${item.color}`}
+                        key={item.title}
+                    >
+                        <svg
+                            className={`stat-card-wave stat-card-wave-${item.color}`}
+                            viewBox="0 0 200 40"
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M0 28 C35 10 65 12 100 24 C135 36 165 8 200 14 L200 40 L0 40 Z"
+                                fill="currentColor"
+                                fillOpacity="0.10"
+                            />
+                            <path
+                                d="M0 34 C40 22 70 40 110 32 C150 24 175 22 200 30 L200 40 L0 40 Z"
+                                fill="currentColor"
+                                fillOpacity="0.14"
+                            />
+                        </svg>
+
+                        <div className={`stat-icon ${item.color}`}>
+                            {item.color === "orange" ? (
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M3 17L9 11L13 15L21 6"
+                                        stroke="currentColor"
+                                        strokeWidth="2.2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                    <path
+                                        d="M15 6H21V12"
+                                        stroke="currentColor"
+                                        strokeWidth="2.2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                </svg>
+                            ) : (
+                                item.icon
+                            )}
+                        </div>
+
+                        <div className="stat-details">
+                            <p>{item.title}</p>
+                            <h2>{loading ? "..." : item.value}</h2>
+                        </div>
+                    </div>
+                ))}
             </div>
-        </div>
-    ))}
-</div>
+
+
             {/* Response Time Chart */}
 
             <div className="dashboard-chart-container">

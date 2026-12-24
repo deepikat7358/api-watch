@@ -1,6 +1,3 @@
-
-
-
 package com.apiwatch.service;
 
 import com.apiwatch.dto.ProbeResult;

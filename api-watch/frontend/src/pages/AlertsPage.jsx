@@ -1,6 +1,6 @@
-
 import { useEffect, useState } from "react";
 import { getAlerts } from "../api/alertApi";
+import "./AlertsPage.css";
 
 function AlertsPage() {
     const [alerts, setAlerts] = useState([]);
@@ -56,12 +56,6 @@ function AlertsPage() {
         return `${hours}h ${remainingMinutes}m`;
     };
 
-    const getEventClass = (eventType) => {
-        return eventType?.toLowerCase() === "down"
-            ? "alert-down"
-            : "alert-recovery";
-    };
-
     const downCount = alerts.filter(
         (alert) => alert.eventType === "DOWN"
     ).length;
@@ -70,133 +64,265 @@ function AlertsPage() {
         (alert) => alert.eventType === "RECOVERY"
     ).length;
 
-    if (loading) {
-        return (
-            <div className="projects-page">
-                <p>Loading alerts...</p>
-            </div>
-        );
-    }
+    const renderBellIcon = () => (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+                d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </svg>
+    );
+
+    const renderRefreshIcon = () => (
+    <svg
+        className="alerts-refresh-icon"
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+    >
+        <path
+            d="M20 7V3.5M20 7H16.5"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        />
+        <path
+            d="M20 7A8.5 8.5 0 1 0 21 13"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        />
+    </svg>
+);
 
     return (
-        <div className="projects-page">
+        <div className="alerts-page">
 
-            <div className="dashboard-header">
-                <div>
-                    <h1>Alerts</h1>
-                    <p>Monitor API downtime and recovery events.</p>
+            {/* Page Header */}
+            <div className="alerts-header">
+
+                <div className="alerts-heading">
+                    <div className="alerts-heading-icon">
+                        {renderBellIcon()}
+                    </div>
+
+                    <div>
+                        <h1>Alerts</h1>
+                        <p>
+                            Monitor API downtime and recovery events.
+                        </p>
+                    </div>
                 </div>
 
                 <button
                     type="button"
+                    className={`alerts-refresh-button ${loading ? "is-loading" : ""}`}
                     onClick={loadAlerts}
                     disabled={loading}
+                    title="Refresh alerts"
+                    aria-label="Refresh alerts"
                 >
-                    Refresh Alerts
+                    {renderRefreshIcon()}
                 </button>
+
             </div>
 
+            {/* Error Message */}
             {error && (
-                <div className="project-error">
+                <div className="alerts-error" role="alert">
                     {error}
                 </div>
             )}
 
-            <div className="alert-summary">
+            {/* Summary Cards */}
+            <div className="alerts-summary">
 
-                <div className="alert-summary-card">
-                    <span>Total Events</span>
-                    <h2>{alerts.length}</h2>
+                <div className="alerts-summary-card">
+                    <div className="alerts-summary-icon total">
+                        {renderBellIcon()}
+                    </div>
+
+                    <div className="alerts-summary-info">
+                        <span>Total Events</span>
+                        <h2>{alerts.length}</h2>
+                    </div>
                 </div>
 
-                <div className="alert-summary-card">
-                    <span>DOWN Events</span>
-                    <h2>{downCount}</h2>
+                <div className="alerts-summary-card">
+                    <div className="alerts-summary-icon down">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                                d="M12 5v14m-7-7 7 7 7-7"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                        </svg>
+                    </div>
+
+                    <div className="alerts-summary-info">
+                        <span>Down Events</span>
+                        <h2>{downCount}</h2>
+                    </div>
                 </div>
 
-                <div className="alert-summary-card">
-                    <span>RECOVERY Events</span>
-                    <h2>{recoveryCount}</h2>
+                <div className="alerts-summary-card">
+                    <div className="alerts-summary-icon recovery">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                                d="M12 19V5m-7 7 7-7 7 7"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                        </svg>
+                    </div>
+
+                    <div className="alerts-summary-info">
+                        <span>Recovery Events</span>
+                        <h2>{recoveryCount}</h2>
+                    </div>
                 </div>
 
             </div>
 
-            <section className="project-section">
+            {/* Alert History */}
+            <section className="alerts-history-card">
 
-                <h2>Alert History</h2>
+                <div className="alerts-history-heading">
+                    <div>
+                        <h2>Alert History</h2>
+                        <p>Recent API downtime and recovery notifications.</p>
+                    </div>
 
-                {alerts.length === 0 ? (
-                    <p>No alerts recorded yet. Your APIs are being monitored.</p>
+                    <span className="alerts-history-count">
+                        {alerts.length} Events
+                    </span>
+                </div>
+
+                {loading ? (
+                    <div className="alerts-loading">
+                        <span className="alerts-spinner"></span>
+                        <p>Loading alerts...</p>
+                    </div>
+                ) : alerts.length === 0 ? (
+                    <div className="alerts-empty">
+                        <div className="alerts-empty-icon">
+                            {renderBellIcon()}
+                        </div>
+                        <h3>No alerts yet</h3>
+                        <p>
+                            Your API alerts will appear here when downtime
+                            or recovery events are detected.
+                        </p>
+                    </div>
                 ) : (
-                    <div className="alert-list">
+                    <div className="alerts-table-wrapper">
+                        <table className="alerts-table">
 
-                        {alerts.map((alert) => {
+                            <thead>
+                                <tr>
+                                    <th>Status</th>
+                                    <th>API</th>
+                                    <th>Notification</th>
+                                    <th>Started at</th>
+                                    <th>Resolved at</th>
+                                    <th>Downtime</th>
+                                </tr>
+                            </thead>
 
-                            const isRecovery =
-                                alert.eventType === "RECOVERY";
+                            <tbody>
+                                {alerts.map((alert) => {
+                                    const isDown =
+                                        alert.eventType?.toUpperCase() === "DOWN";
 
-                            return (
-                                <div
-                                    className="alert-item"
-                                    key={alert.id}
-                                >
+                                    const deliveryStatus =
+                                        alert.deliveryStatus?.toUpperCase();
 
-                                    <div className="alert-item-header">
+                                    const isSent = deliveryStatus === "SENT";
+                                    const isFailed = deliveryStatus === "FAILED";
 
-                                        <div>
-                                            <span className={getEventClass(alert.eventType)}>
-                                                {alert.eventType}
-                                            </span>
+                                    return (
+                                        <tr key={alert.id}>
 
-                                            <h3>{alert.apiName}</h3>
-                                        </div>
+                                            <td>
+                                                <span
+                                                    className={`alerts-status-pill ${
+                                                        isDown ? "down" : "recovery"
+                                                    }`}
+                                                >
+                                                    {isDown ? "DOWN" : "RECOVERY"}
+                                                </span>
+                                            </td>
 
-                                        <span className="alert-delivery-status">
-                                            {alert.deliveryStatus || "Not available"}
-                                        </span>
+                                            <td>
+                                                <div className="alerts-api-name">
+                                                    {alert.apiName}
+                                                </div>
+                                                <div className="alerts-api-url">
+                                                    {alert.apiUrl}
+                                                </div>
+                                            </td>
 
-                                    </div>
+                                            <td>
+                                                <span
+                                                    className={`alerts-notification ${
+                                                        isSent
+                                                            ? "sent"
+                                                            : isFailed
+                                                            ? "failed"
+                                                            : "unavailable"
+                                                    }`}
+                                                >
+                                                    {isSent
+                                                        ? "Sent"
+                                                        : isFailed
+                                                        ? "Failed"
+                                                        : "Not available"}
+                                                </span>
+                                            </td>
 
-                                    <p className="alert-api-url">
-                                        {alert.apiUrl}
-                                    </p>
-
-                                    <div className="alert-details">
-
-                                        <div>
-                                            <span>
-                                                {isRecovery ? "Recovered At" : "Started At"}
-                                            </span>
-
-                                            <strong>
+                                            <td className="alerts-date">
                                                 {formatDate(alert.startedAt)}
-                                            </strong>
-                                        </div>
+                                            </td>
 
-                                        {!isRecovery && (
-                                            <div>
-                                                <span>Resolved At</span>
+                                            <td className="alerts-date">
+                                                {formatDate(alert.resolvedAt)}
+                                            </td>
 
-                                                <strong>
-                                                    {formatDate(alert.resolvedAt)}
-                                                </strong>
-                                            </div>
-                                        )}
+                                            <td>
+                                                <span
+                                                    className={
+                                                        alert.downtimeSeconds == null
+                                                            ? "alerts-ongoing"
+                                                            : "alerts-downtime"
+                                                    }
+                                                >
+                                                    {formatDowntime(
+                                                        alert.downtimeSeconds
+                                                    )}
+                                                </span>
+                                            </td>
 
-                                        <div>
-                                            <span>Downtime</span>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
 
-                                            <strong>
-                                                {formatDowntime(alert.downtimeSeconds)}
-                                            </strong>
-                                        </div>
-
-                                    </div>
-
-                                </div>
-                            );
-                        })}
-
+                        </table>
                     </div>
                 )}
 
